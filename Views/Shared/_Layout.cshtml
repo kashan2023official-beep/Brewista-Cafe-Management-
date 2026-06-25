@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - BREWISTA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    @RenderSection("Styles", required: false)
+</head>
+<body class="bg-stone-50 min-h-screen font-sans">
+  <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shadow-sm">
+    <span class="text-xl font-bold" style="color: #3B1F0A;">☕ BREWISTA</span>
+    <div>
+        @RenderSection("HeaderRight", required: false)
+    </div>
+  </header>
+  <main class="p-0">
+    @RenderBody()
+  </main>
+  @RenderSection("Scripts", required: false)
+</body>
+</html>

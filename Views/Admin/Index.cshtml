@@ -1,0 +1,475 @@
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+@section HeaderRight {
+    <div class="flex items-center gap-4">
+        <a href="/Worker" class="text-sm font-medium text-gray-600 hover:text-gray-900 underline">Worker View</a>
+        <a href="/Admin/Logout" class="text-sm font-medium text-gray-600 hover:text-gray-900 underline">Logout</a>
+    </div>
+}
+
+<div class="flex h-[calc(100vh-73px)]">
+    <!-- Sidebar -->
+    <nav class="w-56 bg-white border-r border-gray-200 p-4 flex flex-col gap-2">
+        <button class="nav-btn w-full text-left px-4 py-2 rounded-lg font-medium text-white" style="background-color: #6F4E37;" data-target="panel-orders">📋 Orders</button>
+        <button class="nav-btn w-full text-left px-4 py-2 rounded-lg font-medium text-gray-600 hover:bg-gray-100" data-target="panel-menu">🛒 Menu</button>
+        <button class="nav-btn w-full text-left px-4 py-2 rounded-lg font-medium text-gray-600 hover:bg-gray-100" data-target="panel-analytics">📊 Charts</button>
+    </nav>
+
+    <!-- Main content -->
+    <div class="flex-1 overflow-y-auto p-6 bg-stone-50">
+        <!-- Panel 1: Orders -->
+        <div id="panel-orders" class="panel block">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">Live Orders</h2>
+                <span class="text-sm text-gray-500 font-semibold flex items-center gap-2">
+                    🔄 Auto-updating <span class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></span>
+                </span>
+            </div>
+            <div id="admin-order-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <!-- Orders rendered here -->
+            </div>
+        </div>
+
+        <!-- Panel 2: Menu -->
+        <div id="panel-menu" class="panel hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">Menu Management</h2>
+                <button onclick="openProductModal()" class="px-4 py-2 rounded-lg text-white font-medium text-sm transition-opacity hover:opacity-90" style="background-color: #6F4E37;">
+                    + Add Product
+                </button>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <table class="w-full text-left text-sm text-gray-700">
+                    <thead class="bg-gray-50 border-b border-gray-200 text-gray-900">
+                        <tr>
+                            <th class="px-6 py-3 font-semibold">Name</th>
+                            <th class="px-6 py-3 font-semibold">Category</th>
+                            <th class="px-6 py-3 font-semibold">Price</th>
+                            <th class="px-6 py-3 font-semibold">Status</th>
+                            <th class="px-6 py-3 font-semibold text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="product-table-body" class="divide-y divide-gray-100">
+                        <!-- Products rendered here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Panel 3: Analytics -->
+        <div id="panel-analytics" class="panel hidden">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">Analytics Dashboard</h2>
+            
+            <!-- KPI Row -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="bg-white rounded-xl shadow-sm border-l-4 p-5" style="border-color: #6F4E37;">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Total Orders</p>
+                    <p id="kpi-total-orders" class="text-3xl font-bold text-gray-900">-</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border-l-4 p-5" style="border-color: #6F4E37;">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Total Revenue</p>
+                    <p id="kpi-total-revenue" class="text-3xl font-bold text-gray-900">-</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border-l-4 p-5" style="border-color: #6F4E37;">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Avg Order Value</p>
+                    <p id="kpi-avg-order" class="text-3xl font-bold text-gray-900">-</p>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Revenue — Last 7 Days</h3>
+                    <div class="relative h-[250px] w-full">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Order Share by Category</h3>
+                    <div class="relative h-[250px] w-full">
+                        <canvas id="donutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Modal -->
+<div id="product-modal" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md mx-4">
+        <h3 id="modal-title" class="text-xl font-bold mb-4">Add Product</h3>
+        <form id="product-form" onsubmit="saveProduct(event)">
+            <input type="hidden" id="product-id">
+            
+            <div class="mb-4">
+                <label class="block text-sm text-gray-700 mb-1 font-medium">Name *</label>
+                <input type="text" id="product-name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amber-700">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm text-gray-700 mb-1 font-medium">Category *</label>
+                <select id="product-category" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amber-700">
+                    <option value="Coffee">Coffee</option>
+                    <option value="Tea">Tea</option>
+                    <option value="Cold Drinks">Cold Drinks</option>
+                    <option value="Food">Food</option>
+                    <option value="Desserts">Desserts</option>
+                </select>
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm text-gray-700 mb-1 font-medium">Price ($) *</label>
+                <input type="number" id="product-price" step="0.01" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amber-700">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm text-gray-700 mb-1 font-medium">Image URL (optional)</label>
+                <input type="text" id="product-image" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amber-700">
+            </div>
+            
+            <div class="mb-6">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="product-available" class="w-4 h-4 text-amber-700 rounded border-gray-300 focus:ring-amber-700" checked>
+                    <span class="text-sm text-gray-700 font-medium">Available</span>
+                </label>
+            </div>
+            
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-lg text-gray-600 bg-gray-100 hover:bg-gray-200 font-medium text-sm">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-lg text-white font-medium text-sm transition-opacity hover:opacity-90" style="background-color: #6F4E37;">Save Product</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // --- Navigation ---
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                // Style nav buttons
+                document.querySelectorAll('.nav-btn').forEach(b => {
+                    b.className = "nav-btn w-full text-left px-4 py-2 rounded-lg font-medium text-gray-600 hover:bg-gray-100";
+                    b.style.backgroundColor = "";
+                    b.style.color = "";
+                });
+                const targetBtn = e.currentTarget;
+                targetBtn.className = "nav-btn w-full text-left px-4 py-2 rounded-lg font-medium text-white";
+                targetBtn.style.backgroundColor = "#6F4E37";
+
+                // Show panel
+                document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+                const targetId = targetBtn.getAttribute('data-target');
+                document.getElementById(targetId).classList.remove('hidden');
+
+                // Load panel data
+                if (targetId === 'panel-orders') fetchAdminOrders();
+                else if (targetId === 'panel-menu') fetchAdminProducts();
+                else if (targetId === 'panel-analytics') fetchAnalytics();
+            });
+        });
+
+        // --- Panel 1: Orders ---
+        let adminOrders = [];
+        let orderPollInterval;
+
+        function startOrderPolling() {
+            fetchAdminOrders();
+            if (!orderPollInterval) {
+                orderPollInterval = setInterval(() => {
+                    if (!document.getElementById('panel-orders').classList.contains('hidden')) {
+                        fetchAdminOrders();
+                    }
+                }, 5000);
+            }
+        }
+
+        async function fetchAdminOrders() {
+            try {
+                const res = await fetch('/api/admin/orders');
+                if (res.ok) {
+                    adminOrders = await res.json();
+                    renderAdminOrders();
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        function renderAdminOrders() {
+            const grid = document.getElementById('admin-order-grid');
+            grid.innerHTML = '';
+            
+            adminOrders.forEach(order => {
+                const isDelivered = order.status === 'Delivered';
+                const opacityClass = isDelivered ? 'opacity-60 grayscale' : '';
+                
+                let borderColor = 'border-gray-200';
+                let badgeBg = 'bg-gray-100';
+                let badgeText = 'text-gray-600';
+                let buttonText = 'Update';
+                let nextStatus = '';
+
+                if (order.status === 'New') {
+                    borderColor = 'border-red-500';
+                    badgeBg = 'bg-red-100';
+                    badgeText = 'text-red-600';
+                    buttonText = '→ Start Preparing';
+                    nextStatus = 'Preparing';
+                } else if (order.status === 'Preparing') {
+                    borderColor = 'border-amber-500';
+                    badgeBg = 'bg-amber-100';
+                    badgeText = 'text-amber-600';
+                    buttonText = '→ Mark Ready';
+                    nextStatus = 'Ready';
+                } else if (order.status === 'Ready') {
+                    borderColor = 'border-green-500';
+                    badgeBg = 'bg-green-100';
+                    badgeText = 'text-green-600';
+                    buttonText = '→ Mark Delivered';
+                    nextStatus = 'Delivered';
+                }
+
+                const timeStr = timeAgo(order.createdAt);
+                const itemsHtml = order.items.map(i => `<li>${i.quantity}× ${i.productName}</li>`).join('');
+
+                const div = document.createElement('div');
+                div.className = `bg-white rounded-xl shadow-sm border-l-4 ${borderColor} p-4 flex flex-col gap-2 ${opacityClass}`;
+                
+                div.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="font-bold text-gray-900">Order #${order.id}</p>
+                            <p class="text-sm text-gray-500">Table ${order.tableNumber}</p>
+                        </div>
+                        <span class="text-xs font-semibold ${badgeBg} ${badgeText} px-2 py-1 rounded-full uppercase">${order.status}</span>
+                    </div>
+                    <hr class="border-gray-100 my-1">
+                    <ul class="text-sm text-gray-700 space-y-1 flex-1">
+                        ${itemsHtml}
+                    </ul>
+                    <div class="flex justify-between items-center mt-2">
+                        <span class="text-xs text-gray-400">${timeStr}</span>
+                        <span class="font-semibold" style="color: #6F4E37;">$${order.total.toFixed(2)}</span>
+                    </div>
+                    ${!isDelivered ? `
+                    <div class="flex gap-2 mt-1">
+                        <button onclick="adminAdvanceOrder(${order.id}, '${nextStatus}')" class="flex-1 py-2 rounded-lg text-white text-sm font-semibold transition-opacity hover:opacity-90" style="background-color: #6F4E37;">
+                            ${buttonText}
+                        </button>
+                        <button onclick="adminCancelOrder(${order.id})" class="px-3 py-2 rounded-lg text-white text-sm font-medium bg-red-500 hover:bg-red-600">
+                            ❌
+                        </button>
+                    </div>` : ''}
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        async function adminAdvanceOrder(id, nextStatus) {
+            try {
+                await fetch(`/api/orders/${id}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: nextStatus })
+                });
+                fetchAdminOrders();
+            } catch(e) { console.error(e); }
+        }
+
+        async function adminCancelOrder(id) {
+            if(!confirm(`Are you sure you want to cancel order #${id}?`)) return;
+            try {
+                await fetch(`/api/admin/orders/${id}`, { method: 'DELETE' });
+                fetchAdminOrders();
+            } catch(e) { console.error(e); }
+        }
+
+        // --- Panel 2: Menu Management ---
+        let adminProducts = [];
+
+        async function fetchAdminProducts() {
+            try {
+                const res = await fetch('/api/admin/products');
+                if (res.ok) {
+                    adminProducts = await res.json();
+                    renderAdminProducts();
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        function renderAdminProducts() {
+            const tbody = document.getElementById('product-table-body');
+            tbody.innerHTML = '';
+            
+            adminProducts.forEach(p => {
+                const statusBadge = p.available 
+                    ? '<span class="bg-green-100 text-green-700 px-2 py-1 rounded-full text-xs font-semibold">✅ Active</span>'
+                    : '<span class="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">❌ Hidden</span>';
+                
+                const toggleAction = p.available ? 'Deactivate' : 'Activate';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">${p.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-gray-500">${p.category}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-gray-900 font-medium">$${p.price.toFixed(2)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${statusBadge}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button onclick='editProduct(${JSON.stringify(p)})' class="text-amber-700 hover:underline mr-3">Edit</button>
+                        <button onclick="toggleProduct(${p.id})" class="text-gray-500 hover:text-gray-900">${toggleAction}</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function toggleProduct(id) {
+            try {
+                await fetch(`/api/admin/products/${id}/toggle`, { method: 'PATCH' });
+                fetchAdminProducts();
+            } catch(e) { console.error(e); }
+        }
+
+        function openProductModal() {
+            document.getElementById('modal-title').innerText = 'Add Product';
+            document.getElementById('product-form').reset();
+            document.getElementById('product-id').value = '';
+            document.getElementById('product-modal').classList.remove('hidden');
+        }
+
+        function editProduct(p) {
+            document.getElementById('modal-title').innerText = 'Edit Product';
+            document.getElementById('product-id').value = p.id;
+            document.getElementById('product-name').value = p.name;
+            document.getElementById('product-category').value = p.category;
+            document.getElementById('product-price').value = p.price;
+            document.getElementById('product-image').value = p.imageUrl || '';
+            document.getElementById('product-available').checked = p.available;
+            
+            document.getElementById('product-modal').classList.remove('hidden');
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+        }
+
+        async function saveProduct(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('product-id').value;
+            const payload = {
+                name: document.getElementById('product-name').value,
+                category: document.getElementById('product-category').value,
+                price: parseFloat(document.getElementById('product-price').value),
+                imageUrl: document.getElementById('product-image').value || null,
+                available: document.getElementById('product-available').checked
+            };
+
+            const url = id ? `/api/admin/products/${id}` : '/api/admin/products';
+            const method = id ? 'PUT' : 'POST';
+
+            try {
+                await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                closeProductModal();
+                fetchAdminProducts();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // --- Panel 3: Analytics ---
+        let barChartInstance = null;
+        let donutChartInstance = null;
+
+        async function fetchAnalytics() {
+            try {
+                const res = await fetch('/api/admin/analytics');
+                if (res.ok) {
+                    const data = await res.json();
+                    renderAnalytics(data);
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        function renderAnalytics(data) {
+            // Update KPIs
+            document.getElementById('kpi-total-orders').innerText = data.kpi.totalOrders;
+            document.getElementById('kpi-total-revenue').innerText = '$' + data.kpi.totalRevenue.toFixed(2);
+            document.getElementById('kpi-avg-order').innerText = '$' + data.kpi.averageOrderValue.toFixed(2);
+
+            // Bar Chart
+            const barCtx = document.getElementById('barChart').getContext('2d');
+            if (barChartInstance) barChartInstance.destroy();
+            
+            barChartInstance = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.dailySales.map(d => d.date),
+                    datasets: [{
+                        label: 'Revenue ($)',
+                        data: data.dailySales.map(d => d.revenue),
+                        backgroundColor: '#6F4E37',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    animation: false,
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { grid: { color: '#E5E7EB' }, beginAtZero: true },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Donut Chart
+            const donutCtx = document.getElementById('donutChart').getContext('2d');
+            if (donutChartInstance) donutChartInstance.destroy();
+
+            donutChartInstance = new Chart(donutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.categoryBreakdown.map(c => c.category),
+                    datasets: [{
+                        data: data.categoryBreakdown.map(c => c.orderCount),
+                        backgroundColor: ["#6F4E37", "#C09060", "#F59E0B", "#34D399", "#F87171"],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    animation: false,
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // Shared
+        function timeAgo(dateString) {
+            const safeDateStr = dateString.endsWith('Z') ? dateString : dateString + 'Z';
+            const date = new Date(safeDateStr);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            
+            if (diffMins < 1 || diffMs < 0) return 'Just now';
+            return `${diffMins} min ago`;
+        }
+
+        // Initialize polling when DOM loads (default panel)
+        startOrderPolling();
+    </script>
+}
