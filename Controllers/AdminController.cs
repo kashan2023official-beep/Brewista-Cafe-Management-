@@ -26,23 +26,10 @@ public class AdminController : Controller
     [HttpPost]
     public async Task<IActionResult> Login(string username, string password, string returnUrl = "/Admin")
     {
-        var workerUser = _config["Auth:WorkerUsername"];
-        var workerPass = _config["Auth:WorkerPassword"];
         var adminUser = _config["Auth:AdminUsername"];
         var adminPass = _config["Auth:AdminPassword"];
 
-        string role = "";
-
-        if (username == adminUser && password == adminPass)
-        {
-            role = "Admin";
-        }
-        else if (username == workerUser && password == workerPass)
-        {
-            role = "Worker";
-            returnUrl = "/Worker";
-        }
-        else
+        if (username != adminUser || password != adminPass)
         {
             ViewBag.Error = "Invalid credentials";
             return View();
@@ -51,7 +38,7 @@ public class AdminController : Controller
         var claims = new List<Claim>
         {
             new Claim(ClaimTypes.Name, username),
-            new Claim(ClaimTypes.Role, role)
+            new Claim(ClaimTypes.Role, "Admin")
         };
 
         var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -62,8 +49,7 @@ public class AdminController : Controller
 
         if (string.IsNullOrEmpty(returnUrl) || !Url.IsLocalUrl(returnUrl))
         {
-            if (role == "Worker") returnUrl = "/Worker";
-            else returnUrl = "/Admin";
+            returnUrl = "/Admin";
         }
 
         return LocalRedirect(returnUrl);

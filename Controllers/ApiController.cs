@@ -97,38 +97,9 @@ public class ApiController : ControllerBase
         return StatusCode(201, new { orderId = order.Id });
     }
 
-    [HttpGet("orders")]
-    [Authorize(Roles = "Worker,Admin")]
-    public async Task<IActionResult> GetActiveOrders()
-    {
-        var activeStatuses = new[] { "New", "Preparing", "Ready" };
-        var orders = await _db.Orders
-            .Include(o => o.OrderItems)
-            .ThenInclude(oi => oi.Product)
-            .Where(o => activeStatuses.Contains(o.Status))
-            .OrderBy(o => o.CreatedAt)
-            .Select(o => new
-            {
-                id = o.Id,
-                tableNumber = o.TableNumber,
-                status = o.Status,
-                createdAt = o.CreatedAt,
-                items = o.OrderItems.Select(oi => new
-                {
-                    productId = oi.ProductId,
-                    productName = oi.Product.Name,
-                    quantity = oi.Quantity,
-                    price = oi.Product.Price
-                }).ToList(),
-                total = o.OrderItems.Sum(oi => oi.Quantity * oi.Product.Price)
-            })
-            .ToListAsync();
-
-        return Ok(orders);
-    }
 
     [HttpPatch("orders/{id}/status")]
-    [Authorize(Roles = "Worker,Admin")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateOrderStatus(int id, [FromBody] UpdateStatusRequest req)
     {
         var validStatuses = new[] { "New", "Preparing", "Ready", "Delivered" };

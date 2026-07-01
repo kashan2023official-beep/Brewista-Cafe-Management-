@@ -4,7 +4,6 @@
 
 @section HeaderRight {
     <div class="flex items-center gap-4">
-        <a href="/Worker" class="text-sm font-medium text-gray-600 hover:text-gray-900 underline">Worker View</a>
         <a href="/Admin/Logout" class="text-sm font-medium text-gray-600 hover:text-gray-900 underline">Logout</a>
     </div>
 }
@@ -190,11 +189,11 @@
 
         async function fetchAdminOrders() {
             try {
-                const res = await fetch('/api/admin/orders');
+                const res = await fetch('/api/admin/orders', { credentials: 'include' });
                 if (res.ok) {
                     adminOrders = await res.json();
                     renderAdminOrders();
-                }
+                } else { console.error('fetchAdminOrders:', res.status); }
             } catch(e) { console.error(e); }
         }
 
@@ -273,6 +272,7 @@
                 await fetch(`/api/orders/${id}/status`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
                     body: JSON.stringify({ status: nextStatus })
                 });
                 fetchAdminOrders();
@@ -282,7 +282,7 @@
         async function adminCancelOrder(id) {
             if(!confirm(`Are you sure you want to cancel order #${id}?`)) return;
             try {
-                await fetch(`/api/admin/orders/${id}`, { method: 'DELETE' });
+                await fetch(`/api/admin/orders/${id}`, { method: 'DELETE', credentials: 'include' });
                 fetchAdminOrders();
             } catch(e) { console.error(e); }
         }
@@ -292,11 +292,11 @@
 
         async function fetchAdminProducts() {
             try {
-                const res = await fetch('/api/admin/products');
+                const res = await fetch('/api/admin/products', { credentials: 'include' });
                 if (res.ok) {
                     adminProducts = await res.json();
                     renderAdminProducts();
-                }
+                } else { console.error('fetchAdminProducts:', res.status); }
             } catch(e) { console.error(e); }
         }
 
@@ -328,7 +328,7 @@
 
         async function toggleProduct(id) {
             try {
-                await fetch(`/api/admin/products/${id}/toggle`, { method: 'PATCH' });
+                await fetch(`/api/admin/products/${id}/toggle`, { method: 'PATCH', credentials: 'include' });
                 fetchAdminProducts();
             } catch(e) { console.error(e); }
         }
@@ -375,6 +375,7 @@
                 await fetch(url, {
                     method: method,
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
                     body: JSON.stringify(payload)
                 });
                 closeProductModal();
@@ -390,11 +391,11 @@
 
         async function fetchAnalytics() {
             try {
-                const res = await fetch('/api/admin/analytics');
+                const res = await fetch('/api/admin/analytics', { credentials: 'include' });
                 if (res.ok) {
                     const data = await res.json();
                     renderAnalytics(data);
-                }
+                } else { console.error('fetchAnalytics:', res.status); }
             } catch(e) { console.error(e); }
         }
 
